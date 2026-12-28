@@ -19,7 +19,7 @@ export const formatDatePtBR = (dateStr: string): string => {
   ];
 
   const mIdx = parseInt(month, 10) - 1;
-  return `${parseInt(day, 10)} de ${months[mIdx] || month}`;
+  return `${parseInt(day, 10)} ${months[mIdx] || month}`;
 };
 
 export const getFullCurrentDatePtBR = (): string => {
@@ -40,36 +40,100 @@ export const getFullCurrentDatePtBR = (): string => {
   return `${dayName}, ${dayNum} de ${monthName} de ${year}`;
 };
 
+/**
+ * Converte as cores hex cadastradas nas áreas em tokens CSS harmônicos
+ * que se adaptam automaticamente entre Light Mode e Dark Mode.
+ */
+const AREA_COLOR_TOKEN_MAP: Record<string, string> = {
+  '#4F46E5': 'var(--area-ed)',
+  '#059669': 'var(--area-grafos)',
+  '#10B981': 'var(--area-grafos)',
+  '#0284C7': 'var(--area-dp)',
+  '#0EA5E9': 'var(--area-dp)',
+  '#D97706': 'var(--area-math)',
+  '#E11D48': 'var(--area-strings)',
+  '#8B5CF6': 'var(--area-geo)',
+  '#0D9488': 'var(--area-teal)',
+};
+
+export const getAreaColor = (hex?: string): string => {
+  if (!hex) return 'var(--brand)';
+  const normalized = hex.trim().toUpperCase();
+  return AREA_COLOR_TOKEN_MAP[normalized] || hex;
+};
+
 export type ReviewStatusCategory = 'pendente' | 'hoje' | 'em_breve' | 'nunca' | 'em_dia';
 
-export const getReviewStatus = (problem: Problem): { label: string; type: ReviewStatusCategory; colorClass: string } => {
+export interface ReviewStatusInfo {
+  label: string;
+  shortLabel: string;
+  type: ReviewStatusCategory;
+  dotClass: string;
+  textClass: string;
+  colorClass: string;
+}
+
+export const getReviewStatus = (problem: Problem): ReviewStatusInfo => {
   if (!problem.isStar) {
-    return { label: 'Normal', type: 'em_dia', colorClass: 'text-slate-500 bg-slate-100' };
+    return {
+      label: 'Normal',
+      shortLabel: 'Normal',
+      type: 'em_dia',
+      dotClass: 'bg-text-muted',
+      textClass: 'text-text-muted',
+      colorClass: 'text-text-muted',
+    };
   }
 
   if (!problem.dataUltimaRevisao && !problem.proximaRevisao) {
-    return { label: 'Nunca revisado', type: 'nunca', colorClass: 'text-slate-600 bg-slate-100' };
+    return {
+      label: 'Nunca revisado',
+      shortLabel: 'Nunca revisado',
+      type: 'nunca',
+      dotClass: 'bg-text-muted',
+      textClass: 'text-text-secondary',
+      colorClass: 'text-text-secondary',
+    };
   }
 
   const todayStr = getTodayISO();
   const nextRev = problem.proximaRevisao || '';
 
   if (nextRev < todayStr) {
-    return { label: 'Revisão pendente', type: 'pendente', colorClass: 'text-amber-700 bg-amber-50 border border-amber-200' };
+    return {
+      label: 'Revisão pendente',
+      shortLabel: 'Pendente',
+      type: 'pendente',
+      dotClass: 'bg-rose-500 dark:bg-rose-400',
+      textClass: 'text-rose-600 dark:text-rose-400',
+      colorClass: 'text-rose-600 dark:text-rose-400',
+    };
   }
 
   if (nextRev === todayStr) {
-    return { label: 'Revisar hoje', type: 'hoje', colorClass: 'text-orange-700 bg-orange-50 border border-orange-200' };
+    return {
+      label: 'Revisar hoje',
+      shortLabel: 'Hoje',
+      type: 'hoje',
+      dotClass: 'bg-amber-500 dark:bg-amber-400',
+      textClass: 'text-amber-600 dark:text-amber-400',
+      colorClass: 'text-amber-600 dark:text-amber-400',
+    };
   }
 
-  // Verifica se está nos próximos dias (dentro do limite de 2 meses)
-  return { label: `Revisar em ${formatDatePtBR(nextRev)}`, type: 'em_breve', colorClass: 'text-indigo-700 bg-indigo-50 border border-indigo-200' };
+  return {
+    label: `Revisar em ${formatDatePtBR(nextRev)}`,
+    shortLabel: `Em ${formatDatePtBR(nextRev)}`,
+    type: 'em_breve',
+    dotClass: 'bg-brand-600 dark:bg-brand-400',
+    textClass: 'text-text-secondary',
+    colorClass: 'text-text-secondary',
+  };
 };
 
 export const calculateMaxReviewDate = (fromDateStr: string = getTodayISO()): string => {
   const parts = fromDateStr.split('-');
   const date = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-  // Adiciona 60 dias (2 meses)
   date.setDate(date.getDate() + 60);
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -96,7 +160,6 @@ export const sanitizeUrl = (url?: string): string => {
       return trimmed;
     }
   } catch {
-    // Se não tiver protocolo, assume https:// se for um domínio válido
     if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(trimmed)) {
       return `https://${trimmed}`;
     }

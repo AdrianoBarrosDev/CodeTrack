@@ -1,21 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { Search, X, Star, BookOpen, Layers, ArrowRight } from 'lucide-react';
+import { Search, Star, BookOpen, ExternalLink, RotateCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
-import { sanitizeUrl } from '../utils/helpers';
+import { getAreaColor, sanitizeUrl } from '../utils/helpers';
 
 export const GlobalSearchModal: React.FC = () => {
   const { isSearchOpen, closeSearch, problems, topics, areas, openReviewModal } = useApp();
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
 
-  // Escutar atalho Cmd+K / Ctrl+K
+  const handleClose = () => {
+    setQuery('');
+    closeSearch();
+  };
+
   useEffect(() => {
+    if (!isSearchOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-      }
-      if (e.key === 'Escape' && isSearchOpen) {
+      if (e.key === 'Escape') {
+        setQuery('');
         closeSearch();
       }
     };
@@ -25,22 +28,26 @@ export const GlobalSearchModal: React.FC = () => {
 
   if (!isSearchOpen) return null;
 
-  const filteredProblems = query.trim()
-    ? problems.filter(
-        (p) =>
-          p.nome.toLowerCase().includes(query.toLowerCase()) ||
-          p.plataforma.toLowerCase().includes(query.toLowerCase()) ||
-          p.conceitoPrincipal?.toLowerCase().includes(query.toLowerCase())
-      ).slice(0, 8)
+  const trimmed = query.trim().toLowerCase();
+
+  const filteredTopics = trimmed
+    ? topics.filter((t) => t.nome.toLowerCase().includes(trimmed)).slice(0, 4)
     : [];
 
-  const filteredTopics = query.trim()
-    ? topics.filter((t) => t.nome.toLowerCase().includes(query.toLowerCase())).slice(0, 4)
+  const filteredProblems = trimmed
+    ? problems
+        .filter(
+          (p) =>
+            p.nome.toLowerCase().includes(trimmed) ||
+            p.plataforma.toLowerCase().includes(trimmed) ||
+            p.conceitoPrincipal?.toLowerCase().includes(trimmed)
+        )
+        .slice(0, 8)
     : [];
 
   const handleSelectTopic = (topicId: string) => {
     navigate(`/assuntos/${topicId}`);
-    closeSearch();
+    handleClose();
   };
 
   const handleOpenProblemLink = (url: string) => {
@@ -48,123 +55,143 @@ export const GlobalSearchModal: React.FC = () => {
     if (safeUrl !== '#') {
       window.open(safeUrl, '_blank', 'noopener,noreferrer');
     }
-    closeSearch();
+    handleClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full border border-slate-200 overflow-hidden flex flex-col">
-        {/* Search Input Bar */}
-        <div className="p-4 border-b border-slate-100 flex items-center gap-3">
-          <Search className="w-5 h-5 text-slate-400 shrink-0" />
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] p-4 bg-black/50 backdrop-blur-[2px]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+    >
+      <div className="bg-surface rounded-[14px] shadow-modal max-w-[560px] w-full border border-border overflow-hidden flex flex-col">
+        {/* Input */}
+        <div className="px-4 py-3 border-b border-border-subtle flex items-center gap-2.5">
+          <Search className="w-4 h-4 text-icon-muted stroke-[1.75] shrink-0" />
           <input
             type="text"
             autoFocus
-            placeholder="Pesquise por problemas, tópicos, conceitos ou plataformas..."
+            placeholder="Buscar problemas, tópicos, conceitos ou plataformas..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            className="flex-1 bg-transparent text-[13.5px] text-text-main placeholder:text-text-muted focus:outline-none"
           />
-          <button
-            onClick={closeSearch}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <kbd className="px-1.5 py-0.5 text-[10px] font-semibold text-text-muted bg-background-alt border border-border rounded">
+            ESC
+          </kbd>
         </div>
 
-        {/* Results Body */}
-        <div className="max-h-[60vh] overflow-y-auto p-4 space-y-4">
-          {query.trim() === '' ? (
-            <div className="text-center py-8 text-xs text-slate-400">
-              Digite para buscar em todos os 128 problemas e tópicos do CodeTrack.
+        {/* Resultados */}
+        <div className="max-h-[56vh] overflow-y-auto p-3 space-y-3">
+          {trimmed === '' ? (
+            <div className="text-center py-8 text-xs text-text-muted">
+              Digite para pesquisar entre {problems.length} problemas e {topics.length} tópicos.
             </div>
           ) : filteredProblems.length === 0 && filteredTopics.length === 0 ? (
-            <div className="text-center py-8 text-xs text-slate-400">
-              Nenhum resultado encontrado para &quot;{query}&quot;.
+            <div className="text-center py-8 text-xs text-text-muted">
+              Nenhum resultado para &quot;{query}&quot;.
             </div>
           ) : (
             <>
-              {/* Tópicos encontrados */}
               {filteredTopics.length > 0 && (
                 <div>
-                  <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5" /> Tópicos
-                  </h4>
-                  <div className="space-y-1">
+                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-text-muted px-2 pb-1.5">
+                    Tópicos
+                  </div>
+                  <div className="space-y-0.5">
                     {filteredTopics.map((t) => {
                       const area = areas.find((a) => a.id === t.areaId);
+                      const areaColor = getAreaColor(area?.cor);
                       return (
-                        <div
+                        <button
                           key={t.id}
+                          type="button"
                           onClick={() => handleSelectTopic(t.id)}
-                          className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-200 transition-colors"
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-surface-hover transition-colors text-left"
                         >
-                          <div className="flex items-center gap-2.5">
-                            <Layers className="w-4 h-4 text-brand-600" />
-                            <div>
-                              <span className="text-xs font-semibold text-slate-800">{t.nome}</span>
-                              <span className="text-[10px] text-slate-400 ml-2">({area?.nome})</span>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-                        </div>
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <BookOpen className="w-4 h-4 text-icon-muted stroke-[1.75] shrink-0" />
+                            <span className="text-[13px] font-medium text-text-main truncate">
+                              {t.nome}
+                            </span>
+                          </span>
+                          {area && (
+                            <span className="text-[11px] text-text-muted inline-flex items-center gap-1.5 shrink-0">
+                              <span
+                                className="w-1.5 h-1.5 rounded-full"
+                                style={{ backgroundColor: areaColor }}
+                              />
+                              <span>{area.nome}</span>
+                            </span>
+                          )}
+                        </button>
                       );
                     })}
                   </div>
                 </div>
               )}
 
-              {/* Problemas encontrados */}
               {filteredProblems.length > 0 && (
                 <div>
-                  <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <Star className="w-3.5 h-3.5 text-amber-500" /> Problemas
-                  </h4>
-                  <div className="space-y-1">
+                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-text-muted px-2 pb-1.5">
+                    Problemas
+                  </div>
+                  <div className="space-y-0.5">
                     {filteredProblems.map((p) => {
                       const topic = topics.find((t) => t.id === p.topicId);
+                      const area = areas.find((a) => a.id === topic?.areaId);
+                      const areaColor = getAreaColor(area?.cor);
                       return (
                         <div
                           key={p.id}
-                          className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors"
+                          className="flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg hover:bg-surface-hover transition-colors"
                         >
-                          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                            {p.isStar ? (
-                              <Star className="w-4 h-4 text-amber-500 fill-amber-400 shrink-0 mt-0.5 sm:mt-0" />
-                            ) : (
-                              <div className="w-2 h-2 rounded-full bg-slate-300 ml-1 mr-1 shrink-0 mt-1.5 sm:mt-0" />
-                            )}
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Star
+                              className={`w-[15px] h-[15px] stroke-[1.75] shrink-0 ${
+                                p.isStar
+                                  ? 'text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400'
+                                  : 'text-icon-muted'
+                              }`}
+                            />
                             <div className="min-w-0">
-                              <div className="text-xs font-semibold text-slate-800 flex flex-wrap items-center gap-2">
-                                <span className="truncate">{p.nome}</span>
-                                <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded font-medium shrink-0">
-                                  {p.plataforma}
-                                </span>
+                              <div className="text-[13px] font-medium text-text-main truncate">
+                                {p.nome}
                               </div>
-                              <div className="text-[11px] text-slate-400 mt-0.5">
-                                {topic?.nome} {p.dificuldade ? `· ${p.dificuldade}` : ''}
+                              <div className="text-[11px] text-text-muted flex items-center gap-1.5">
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: areaColor }}
+                                />
+                                <span className="truncate">
+                                  {topic?.nome} · {p.plataforma}
+                                </span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 pt-2 border-t border-slate-100 lg:border-t-0 lg:pt-0 justify-start lg:justify-end shrink-0">
+                          <div className="flex items-center gap-1.5 shrink-0">
                             {p.isStar && (
                               <button
+                                type="button"
                                 onClick={() => {
-                                  closeSearch();
+                                  handleClose();
                                   openReviewModal(p);
                                 }}
-                                className="px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200/60 rounded-lg transition-colors flex items-center gap-1"
+                                className="h-7 px-2 rounded-md border border-border hover:border-border-strong bg-surface text-[11.5px] font-medium text-text-secondary hover:text-text-main inline-flex items-center gap-1 transition-colors"
                               >
-                                Revisar
+                                <RotateCw className="w-3 h-3 stroke-[1.75]" />
+                                <span>Revisar</span>
                               </button>
                             )}
                             <button
+                              type="button"
                               onClick={() => handleOpenProblemLink(p.url)}
-                              className="px-3 py-1.5 text-[11px] font-semibold text-brand-600 hover:text-brand-700 bg-brand-50/60 hover:bg-brand-50 border border-brand-100/60 rounded-lg transition-colors flex items-center gap-1"
+                              className="w-7 h-7 rounded-md text-icon-default hover:text-text-main hover:bg-surface-subtle inline-flex items-center justify-center transition-colors"
+                              title="Abrir enunciado"
                             >
-                              Ver enunciado
+                              <ExternalLink className="w-3.5 h-3.5 stroke-[1.75]" />
                             </button>
                           </div>
                         </div>

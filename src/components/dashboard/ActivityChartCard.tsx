@@ -4,10 +4,9 @@ import { TrendingUp } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 
 export const ActivityChartCard: React.FC = () => {
-  const { problems } = useApp();
+  const { problems, theme } = useApp();
   const [viewMode, setViewMode] = useState<'Semana' | 'Mês'>('Semana');
 
-  // Determinar data base (usando a data atual ou a mais recente dos problemas)
   const baseDate = useMemo(() => {
     const solvedDates = problems
       .filter((p) => p.status === 'Resolvido' && p.dataResolucao)
@@ -17,17 +16,14 @@ export const ActivityChartCard: React.FC = () => {
     const now = new Date();
     const todayStr = now.toISOString().split('T')[0];
 
-    // Se a data mais recente cadastrada for mais nova (ex: ambiente simulado em 2026), respeita essa data
     const refStr = latestProblemDate && latestProblemDate > todayStr ? latestProblemDate : todayStr;
     const [y, m, d] = refStr.split('-').map(Number);
     return new Date(y, m - 1, d);
   }, [problems]);
 
-  // Dados da semana atual (Segunda a Domingo)
   const { weekData, weekTotal, weekActiveDays } = useMemo(() => {
-    // Achar a segunda-feira da semana da baseDate
     const current = new Date(baseDate);
-    const dayOfWeek = current.getDay(); // 0 = Dom, 1 = Seg, ...
+    const dayOfWeek = current.getDay();
     const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
     const monday = new Date(current);
     monday.setDate(current.getDate() + diffToMonday);
@@ -60,7 +56,6 @@ export const ActivityChartCard: React.FC = () => {
     return { weekData: data, weekTotal: total, weekActiveDays: activeDays };
   }, [problems, baseDate]);
 
-  // Dados das últimas 4 semanas para o Mês
   const { monthData, monthTotal, monthActiveDays } = useMemo(() => {
     const data: { day: string; problemas: number }[] = [];
     let total = 0;
@@ -95,83 +90,90 @@ export const ActivityChartCard: React.FC = () => {
   const currentActiveDays = viewMode === 'Semana' ? weekActiveDays : monthActiveDays;
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+    <div className="bg-surface p-5 rounded-card border border-border flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-base font-bold text-slate-900">Atividade de estudos</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Pequenos passos, grandes conquistas.</p>
-          </div>
+          <h3 className="text-sm font-semibold text-text-main tracking-[-0.01em]">
+            Atividade de estudos
+          </h3>
 
-          {/* Toggle Semana / Mês */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs font-semibold text-slate-500">
-            <button
-              onClick={() => setViewMode('Semana')}
-              className={`px-3 py-1 rounded-lg transition-all ${
-                viewMode === 'Semana'
-                  ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                  : 'hover:text-slate-700'
-              }`}
-            >
-              Semana
-            </button>
-            <button
-              onClick={() => setViewMode('Mês')}
-              className={`px-3 py-1 rounded-lg transition-all ${
-                viewMode === 'Mês'
-                  ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                  : 'hover:text-slate-700'
-              }`}
-            >
-              Mês
-            </button>
+          {/* Segmented Control Minimalista */}
+          <div className="inline-flex items-center bg-surface-subtle p-0.5 rounded-lg gap-0.5 text-xs font-medium">
+            {(['Semana', 'Mês'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setViewMode(mode)}
+                className={`px-2.5 py-1 rounded-md transition-all ${
+                  viewMode === mode
+                    ? 'bg-surface text-text-main shadow-subtle'
+                    : 'text-text-secondary hover:text-text-main'
+                }`}
+              >
+                {mode}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Chart Area */}
-        <div className="h-44 w-full mt-2">
+        {/* Gráfico */}
+        <div className="h-52 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={currentData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+            <BarChart data={currentData} margin={{ top: 12, right: 8, left: -24, bottom: 0 }}>
+              <CartesianGrid
+                strokeDasharray="3 3"
+                vertical={false}
+                stroke={theme === 'dark' ? '#232323' : '#F1F5F9'}
+              />
               <XAxis
                 dataKey="day"
-                tick={{ fill: '#94A3B8', fontSize: 11 }}
+                tick={{ fill: theme === 'dark' ? '#737373' : '#94A3B8', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fill: '#94A3B8', fontSize: 11 }}
+                tick={{ fill: theme === 'dark' ? '#737373' : '#94A3B8', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 allowDecimals={false}
               />
               <Tooltip
+                cursor={{ fill: theme === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.03)' }}
                 contentStyle={{
-                  backgroundColor: '#1E293B',
-                  borderRadius: '10px',
-                  border: 'none',
+                  backgroundColor: theme === 'dark' ? '#252525' : '#0F172A',
+                  borderRadius: '8px',
+                  border: theme === 'dark' ? '1px solid #3D3D3D' : 'none',
                   color: '#FFFFFF',
                   fontSize: '12px',
-                  boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
+                  padding: '6px 10px',
                 }}
-                formatter={(value: any) => [`${value} problema${Number(value) !== 1 ? 's' : ''}`, 'Resolvidos']}
+                formatter={(value: unknown) => [
+                  `${value} problema${Number(value) !== 1 ? 's' : ''}`,
+                  'Resolvidos',
+                ]}
               />
-              <Bar dataKey="problemas" fill="#4F46E5" radius={[6, 6, 0, 0]} maxBarSize={32} />
+              <Bar
+                dataKey="problemas"
+                fill={theme === 'dark' ? '#6366F1' : '#4F46E5'}
+                radius={[5, 5, 2, 2]}
+                maxBarSize={30}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      {/* Footer Stats Dinâmicos */}
-      <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs mt-3">
-        <span className="font-semibold text-slate-800">
-          {currentTotal} problema{currentTotal !== 1 ? 's' : ''}{' '}
-          <span className="font-normal text-slate-400">
-            {viewMode === 'Semana' ? 'nesta semana' : 'nas últimas 4 semanas'}
-          </span>
+      {/* Rodapé dinâmico */}
+      <div className="pt-3.5 mt-3 border-t border-border-subtle flex items-center justify-between text-xs tabular-nums">
+        <span className="text-text-secondary">
+          <strong className="font-semibold text-text-main">
+            {currentTotal} problema{currentTotal !== 1 ? 's' : ''}
+          </strong>{' '}
+          {viewMode === 'Semana' ? 'nesta semana' : 'nas últimas 4 semanas'}
         </span>
-        <span className="font-semibold text-emerald-600 flex items-center gap-1">
-          <TrendingUp className="w-3.5 h-3.5" /> {currentActiveDays} dia{currentActiveDays !== 1 ? 's' : ''} de estudo
+        <span className="font-medium text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+          <TrendingUp className="w-3.5 h-3.5 stroke-[1.75]" />
+          {currentActiveDays} dia{currentActiveDays !== 1 ? 's' : ''} ativo{currentActiveDays !== 1 ? 's' : ''}
         </span>
       </div>
     </div>

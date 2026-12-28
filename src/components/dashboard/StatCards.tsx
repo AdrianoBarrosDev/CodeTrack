@@ -1,21 +1,28 @@
 import React, { useMemo } from 'react';
-import { Check, Star, BookOpen, Target, TrendingUp } from 'lucide-react';
+import { CheckCircle2, Star, BookOpen, Target, TrendingUp } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
+import { getReviewStatus } from '../../utils/helpers';
 
 export const StatCards: React.FC = () => {
-  const { problems, topics, areas, user } = useApp();
+  const { problems, areas, user } = useApp();
 
   const totalSolved = problems.filter((p) => p.status === 'Resolvido').length;
   const starCount = problems.filter((p) => p.isStar).length;
-  
-  // Tópicos que têm pelo menos 1 problema resolvido
+
+  const pendingReviewsCount = useMemo(() => {
+    return problems.filter((p) => {
+      if (!p.isStar) return false;
+      const st = getReviewStatus(p).type;
+      return st === 'pendente' || st === 'hoje' || st === 'nunca';
+    }).length;
+  }, [problems]);
+
   const topicsStudied = useMemo(() => {
     return new Set(
       problems.filter((p) => p.status === 'Resolvido').map((p) => p.topicId)
     ).size;
   }, [problems]);
 
-  // Variação real dos últimos 3 dias
   const solvedLast3Days = useMemo(() => {
     const solvedDates = problems
       .filter((p) => p.status === 'Resolvido' && p.dataResolucao)
@@ -44,76 +51,70 @@ export const StatCards: React.FC = () => {
   const completionRate = Math.min(100, Math.round((totalSolved / userMeta) * 100));
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
       {/* 1. Problemas Resolvidos */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-all flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-500">Problemas resolvidos</span>
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <Check className="w-4 h-4 stroke-[2.5]" />
-          </div>
+      <div className="bg-surface px-[18px] py-4 rounded-card border border-border flex flex-col justify-between gap-2.5">
+        <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
+          <span>Problemas resolvidos</span>
+          <CheckCircle2 className="w-[15px] h-[15px] text-icon-muted stroke-[1.75]" />
         </div>
-        <div className="mt-3">
-          <div className="text-2xl font-bold text-slate-900 tracking-tight">
-            {totalSolved}
-          </div>
-          <div className="flex items-center gap-1.5 mt-1 text-[11px] font-semibold text-emerald-600">
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>+{solvedLast3Days} nos últimos 3 dias</span>
-          </div>
+        <div className="text-[26px] font-semibold text-text-main tracking-[-0.03em] leading-none tabular-nums">
+          {totalSolved}
+        </div>
+        <div className="flex items-center gap-1.5 text-[11.5px] text-text-muted">
+          <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+            <TrendingUp className="w-3.5 h-3.5 stroke-[1.75]" />+{solvedLast3Days}
+          </span>
+          <span>nos últimos 3 dias</span>
         </div>
       </div>
 
       {/* 2. Problemas Estrela */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-all flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-500">Problemas Estrela</span>
-          <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
-            <Star className="w-4 h-4 stroke-[2]" />
-          </div>
+      <div className="bg-surface px-[18px] py-4 rounded-card border border-border flex flex-col justify-between gap-2.5">
+        <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
+          <span>Problemas Estrela</span>
+          <Star className="w-[15px] h-[15px] text-icon-muted stroke-[1.75]" />
         </div>
-        <div className="mt-3">
-          <div className="text-2xl font-bold text-slate-900 tracking-tight">
-            {starCount}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            Referências para revisitar
-          </div>
+        <div className="text-[26px] font-semibold text-text-main tracking-[-0.03em] leading-none tabular-nums">
+          {starCount}
+        </div>
+        <div className="text-[11.5px] text-text-muted tabular-nums">
+          {pendingReviewsCount} {pendingReviewsCount === 1 ? 'pendente de revisão' : 'pendentes de revisão'}
         </div>
       </div>
 
       {/* 3. Assuntos Estudados */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-all flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-500">Assuntos estudados</span>
-          <div className="w-8 h-8 rounded-xl bg-indigo-50 text-brand-600 flex items-center justify-center">
-            <BookOpen className="w-4 h-4 stroke-[2]" />
-          </div>
+      <div className="bg-surface px-[18px] py-4 rounded-card border border-border flex flex-col justify-between gap-2.5">
+        <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
+          <span>Assuntos estudados</span>
+          <BookOpen className="w-[15px] h-[15px] text-icon-muted stroke-[1.75]" />
         </div>
-        <div className="mt-3">
-          <div className="text-2xl font-bold text-slate-900 tracking-tight">
-            {topicsStudied}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            De {topics.length} tópicos em {areas.length} áreas
-          </div>
+        <div className="text-[26px] font-semibold text-text-main tracking-[-0.03em] leading-none tabular-nums">
+          {topicsStudied}
+        </div>
+        <div className="text-[11.5px] text-text-muted">
+          Em {areas.length} áreas de estudo
         </div>
       </div>
 
-      {/* 4. Taxa de Conclusão */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-sm transition-all flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-500">Taxa de conclusão</span>
-          <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-            <Target className="w-4 h-4 stroke-[2]" />
-          </div>
+      {/* 4. Meta Global */}
+      <div className="bg-surface px-[18px] py-4 rounded-card border border-border flex flex-col justify-between gap-2.5">
+        <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
+          <span>Meta global</span>
+          <Target className="w-[15px] h-[15px] text-icon-muted stroke-[1.75]" />
         </div>
-        <div className="mt-3">
-          <div className="text-2xl font-bold text-slate-900 tracking-tight">
-            {completionRate}%
+        <div className="text-[26px] font-semibold text-text-main tracking-[-0.03em] leading-none tabular-nums">
+          {completionRate}%
+        </div>
+        <div className="space-y-1.5">
+          <div className="h-1 w-full bg-surface-subtle rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full bg-brand-600 dark:bg-brand-500 transition-all duration-300"
+              style={{ width: `${completionRate}%` }}
+            />
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            {totalSolved} de {userMeta} problemas da meta
+          <div className="text-[11.5px] text-text-muted tabular-nums">
+            {totalSolved} de {userMeta} problemas
           </div>
         </div>
       </div>

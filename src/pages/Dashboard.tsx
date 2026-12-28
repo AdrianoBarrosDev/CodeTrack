@@ -11,62 +11,53 @@ import { StudyHeatmap } from '../components/dashboard/StudyHeatmap';
 
 export const Dashboard: React.FC = () => {
   const { user, openAddProblem } = useApp();
+  const firstName = user.nome ? user.nome.split(' ')[0] : 'Estudante';
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Dashboard Top Greeting & Action */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div className="space-y-5">
+      {/* Cabeçalho minimalista */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-400 mb-1">
-            <Calendar className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1.5 text-xs text-text-muted mb-1">
+            <Calendar className="w-3.5 h-3.5 text-icon-muted stroke-[1.75]" />
             <span>{getFullCurrentDatePtBR()}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            Olá, {user.nome} <span className="text-2xl animate-pulse">👋</span>
+          <h1 className="text-[21px] font-semibold text-text-main tracking-[-0.025em] leading-tight">
+            Olá, {firstName}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Cada problema resolvido é um passo à frente. Vamos continuar?
-          </p>
         </div>
 
         <button
+          type="button"
           onClick={() => openAddProblem()}
-          className="self-start md:self-auto px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs sm:text-sm shadow-sm shadow-brand-500/30 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
+          className="self-start sm:self-auto h-[34px] px-3.5 rounded-lg bg-brand-600 hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400 text-white font-medium text-[12.5px] inline-flex items-center gap-1.5 transition-colors"
         >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          Adicionar problema
+          <Plus className="w-4 h-4 stroke-[2]" />
+          <span>Adicionar problema</span>
         </button>
       </div>
 
-      {/* 4 Cards de Indicadores */}
+      {/* 4 Indicadores */}
       <StatCards />
 
       {/* Progresso por área + Atividade de estudos */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <AreaProgress />
         <ActivityChartCard />
       </div>
 
-      {/* Atividade recente + Problemas para revisar */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
+      {/* Atividade recente + Para revisar */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-7">
           <RecentActivityTable />
         </div>
-        <div>
+        <div className="lg:col-span-5">
           <ReviewProblemsCard />
         </div>
       </div>
 
-      {/* Seu mapa de estudos (Heatmap) */}
+      {/* Mapa de consistência */}
       <StudyHeatmap />
-
-      {/* Rodapé motivacional */}
-      <div className="pt-4 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 border-t border-slate-200/60">
-        <span>Seu progresso, um problema por vez.</span>
-        <span className="flex items-center gap-1 text-slate-500 font-medium mt-2 sm:mt-0">
-          ⚡ Continue construindo sua melhor versão.
-        </span>
-      </div>
     </div>
   );
 };

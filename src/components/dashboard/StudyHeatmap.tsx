@@ -1,32 +1,32 @@
 import React, { useState, useMemo } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Flame } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 
 export const StudyHeatmap: React.FC = () => {
   const { activityData, problems } = useApp();
 
-  // Mapear contagens consolidadas de problemas por data (YYYY-MM-DD)
   const activityMap = useMemo(() => {
     const map = new Map<string, number>();
 
-    // Carrega dados de activityData existente
     activityData.forEach((d) => {
       map.set(d.date, d.count);
     });
 
-    // Sobrepõe e consolida com problemas reais cadastrados
+    const solvedCountByDate = new Map<string, number>();
     problems
       .filter((p) => p.status === 'Resolvido' && p.dataResolucao)
       .forEach((p) => {
-        const current = map.get(p.dataResolucao) || 0;
-        // Prioriza a contagem real dos problemas cadastrados
-        map.set(p.dataResolucao, Math.max(current, (problems.filter(prob => prob.status === 'Resolvido' && prob.dataResolucao === p.dataResolucao).length)));
+        solvedCountByDate.set(p.dataResolucao, (solvedCountByDate.get(p.dataResolucao) || 0) + 1);
       });
+
+    solvedCountByDate.forEach((realCount, dateStr) => {
+      const current = map.get(dateStr) || 0;
+      map.set(dateStr, Math.max(current, realCount));
+    });
 
     return map;
   }, [activityData, problems]);
 
-  // Identificar anos disponíveis e o limite máximo (ano/mês corrente)
   const { maxYear, maxMonth, availableYears } = useMemo(() => {
     const now = new Date();
     let maxY = now.getFullYear();
@@ -48,11 +48,10 @@ export const StudyHeatmap: React.FC = () => {
       }
     });
 
-    const yearsList = Array.from(yearsSet).filter(y => y <= maxY).sort((a, b) => b - a);
+    const yearsList = Array.from(yearsSet).filter((y) => y <= maxY).sort((a, b) => b - a);
     return { maxYear: maxY, maxMonth: maxM, availableYears: yearsList };
   }, [activityMap]);
 
-  // Ano e Mês mais recentes para valor padrão (limitado ao mês atual)
   const defaultYear = availableYears[0] || maxYear;
   const defaultMonth = useMemo(() => {
     const datesInYear = Array.from(activityMap.keys())
@@ -66,43 +65,38 @@ export const StudyHeatmap: React.FC = () => {
     return maxMonth;
   }, [activityMap, defaultYear, maxMonth]);
 
-  // Estados de Visualização e Filtros (Padrão: Visão 'mes')
   const [viewMode, setViewMode] = useState<'mes' | 'ano'>('mes');
   const [selectedYear, setSelectedYear] = useState<number>(defaultYear);
-  const [selectedMonth, setSelectedMonth] = useState<number>(defaultMonth); // 1 a 12
+  const [selectedMonth, setSelectedMonth] = useState<number>(defaultMonth);
 
-  // Bloqueio de avanço para meses futuros além do mês corrente deste ano
   const isAtMaxMonth = selectedYear >= maxYear && selectedMonth >= maxMonth;
 
   const monthNames = [
     'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
   ];
 
   const monthShortNames = [
     'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
-    'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'
+    'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
   ];
 
-  // Função para retornar a cor em escala de VERDE (quanto mais problemas, mais forte o verde)
-  const getCellColor = (count: number) => {
+  const getCellStyle = (count: number): string => {
     if (count === 0) {
-      return 'bg-slate-100 hover:bg-slate-200 border border-slate-200/50 dark:bg-[#252525] dark:hover:bg-[#323232] dark:border-[#303030]';
+      return 'bg-[var(--hm-0)] border-[var(--hm-0-border)] text-text-muted';
     }
     if (count === 1) {
-      return 'bg-[#bbf7d0] hover:bg-[#86efac] dark:bg-[#0e4429] dark:hover:bg-[#14532d] dark:border-[#196c41]';
+      return 'bg-[var(--hm-1)] border-transparent text-emerald-950 dark:text-emerald-100';
     }
     if (count === 2) {
-      return 'bg-[#86efac] hover:bg-[#4ade80] dark:bg-[#006d32] dark:hover:bg-[#15803d] dark:border-[#26a641]';
+      return 'bg-[var(--hm-2)] border-transparent text-emerald-950 dark:text-emerald-100';
     }
     if (count === 3) {
-      return 'bg-[#22c55e] hover:bg-[#16a34a] text-white dark:bg-[#26a641] dark:hover:bg-[#2ecc71] dark:border-[#39d353]';
+      return 'bg-[var(--hm-3)] border-transparent text-white';
     }
-    // 4 ou mais problemas: verde intenso / esmeralda de pico
-    return 'bg-[#15803d] hover:bg-[#14532d] text-white dark:bg-[#39d353] dark:hover:bg-[#4ade80] dark:border-[#4ade80] shadow-2xs';
+    return 'bg-[var(--hm-4)] border-transparent text-white dark:text-[#0B1910]';
   };
 
-  // Navegar meses na visão 'mes'
   const handlePrevMonth = () => {
     if (selectedMonth === 1) {
       setSelectedMonth(12);
@@ -119,10 +113,8 @@ export const StudyHeatmap: React.FC = () => {
         setSelectedMonth(1);
         setSelectedYear((y) => y + 1);
       }
-    } else {
-      if (selectedYear < maxYear || selectedMonth + 1 <= maxMonth) {
-        setSelectedMonth((m) => m + 1);
-      }
+    } else if (selectedYear < maxYear || selectedMonth + 1 <= maxMonth) {
+      setSelectedMonth((m) => m + 1);
     }
   };
 
@@ -133,18 +125,13 @@ export const StudyHeatmap: React.FC = () => {
     }
   };
 
-  // --------------------------------------------------------------------------
-  // CÁLCULO PARA A VISÃO MENSAL (Grade de Calendário com dias da semana)
-  // --------------------------------------------------------------------------
   const monthCalendarData = useMemo(() => {
     const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
-    const firstDayOfWeek = new Date(selectedYear, selectedMonth - 1, 1).getDay(); // 0 = Dom, 1 = Seg...
-    // Ajustar para semana começando na Segunda-feira (0 = Seg ... 6 = Dom)
+    const firstDayOfWeek = new Date(selectedYear, selectedMonth - 1, 1).getDay();
     const startOffset = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1;
 
     let solvedInMonth = 0;
     let activeDaysInMonth = 0;
-    let bestDayCount = 0;
 
     const days: { dayNum: number; dateStr: string; count: number }[] = [];
 
@@ -157,29 +144,18 @@ export const StudyHeatmap: React.FC = () => {
       if (count > 0) {
         activeDaysInMonth++;
         solvedInMonth += count;
-        if (count > bestDayCount) bestDayCount = count;
       }
 
       days.push({ dayNum: day, dateStr, count });
     }
 
-    return {
-      startOffset,
-      days,
-      solvedInMonth,
-      activeDaysInMonth,
-      bestDayCount,
-    };
+    return { startOffset, days, solvedInMonth, activeDaysInMonth };
   }, [selectedYear, selectedMonth, activityMap]);
 
-  // --------------------------------------------------------------------------
-  // CÁLCULO PARA A VISÃO ANUAL (Grade de 52 semanas clássica estilo GitHub)
-  // --------------------------------------------------------------------------
   const yearCalendarData = useMemo(() => {
     const startDate = new Date(selectedYear, 0, 1);
     const endDate = new Date(selectedYear, 11, 31);
 
-    // Ajustar início para a Segunda-feira da primeira semana
     const startDay = startDate.getDay();
     const startDiff = startDay === 0 ? -6 : 1 - startDay;
     const current = new Date(startDate);
@@ -218,7 +194,6 @@ export const StudyHeatmap: React.FC = () => {
     return { weeks, solvedInYear, activeDaysInYear };
   }, [selectedYear, activityMap]);
 
-  // Total acumulado em toda a jornada
   const totalSolvedGlobal = useMemo(() => {
     let sum = 0;
     activityMap.forEach((c) => {
@@ -231,51 +206,44 @@ export const StudyHeatmap: React.FC = () => {
   const weekDayLabels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between transition-colors">
+    <div className="bg-surface p-5 rounded-card border border-border flex flex-col justify-between">
       <div>
-        {/* Top Header: Título, Toggle Mês/Ano e Filtros */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-slate-900">Seu mapa de estudos</h3>
-              <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 text-xs font-semibold border border-emerald-200/60 dark:border-emerald-800/60">
-                <Flame className="w-3.5 h-3.5" />
-                <span>
-                  {viewMode === 'mes'
-                    ? `${monthCalendarData.activeDaysInMonth} dias ativos no mês`
-                    : `${yearCalendarData.activeDaysInYear} dias ativos no ano`}
-                </span>
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Consistência diária: quanto mais intenso o verde, mais desafios superados.
-            </p>
+        {/* Cabeçalho */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="text-sm font-semibold text-text-main tracking-[-0.01em]">
+              Mapa de consistência
+            </h3>
+            <span className="px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary text-[11.5px] font-medium tabular-nums">
+              {viewMode === 'mes'
+                ? `${monthCalendarData.activeDaysInMonth} dias ativos`
+                : `${yearCalendarData.activeDaysInYear} dias ativos em ${selectedYear}`}
+            </span>
           </div>
 
-          {/* Controles: Visão (Mês/Ano) e Filtros */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Seletor de Ano */}
-            <select
-              value={selectedYear}
-              onChange={(e) => handleYearChange(Number(e.target.value))}
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-none cursor-pointer"
-            >
-              {availableYears.map((yr) => (
-                <option key={yr} value={yr}>
-                  {yr}
-                </option>
-              ))}
-            </select>
+          <div className="flex items-center gap-2">
+            {availableYears.length > 1 && (
+              <select
+                value={selectedYear}
+                onChange={(e) => handleYearChange(Number(e.target.value))}
+                className="h-7 px-2 rounded-lg border border-border text-xs font-medium text-text-secondary bg-surface focus:outline-none focus:border-brand-600 cursor-pointer tabular-nums"
+              >
+                {availableYears.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+            )}
 
-            {/* Toggle Visão: Mês / Ano */}
-            <div className="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs font-semibold text-slate-500">
+            <div className="inline-flex items-center bg-surface-subtle p-0.5 rounded-lg gap-0.5 text-xs font-medium">
               <button
                 type="button"
                 onClick={() => setViewMode('mes')}
-                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md transition-all ${
                   viewMode === 'mes'
-                    ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                    : 'hover:text-slate-700'
+                    ? 'bg-surface text-text-main shadow-subtle'
+                    : 'text-text-secondary hover:text-text-main'
                 }`}
               >
                 Mês
@@ -283,10 +251,10 @@ export const StudyHeatmap: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setViewMode('ano')}
-                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md transition-all ${
                   viewMode === 'ano'
-                    ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                    : 'hover:text-slate-700'
+                    ? 'bg-surface text-text-main shadow-subtle'
+                    : 'text-text-secondary hover:text-text-main'
                 }`}
               >
                 Ano
@@ -295,29 +263,23 @@ export const StudyHeatmap: React.FC = () => {
           </div>
         </div>
 
-        {/* ---------------------------------------------------------------- */}
-        {/* RENDERIZAÇÃO DA VISÃO MÊS (Padrão) */}
-        {/* ---------------------------------------------------------------- */}
+        {/* Visão Mês */}
         {viewMode === 'mes' && (
-          <div className="space-y-4">
-            {/* Barra de Navegação do Mês */}
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <div className="flex items-center">
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between gap-3 flex-wrap pb-3.5 border-b border-border-subtle">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handlePrevMonth}
-                  className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer shrink-0"
+                  className="w-7 h-7 rounded-lg border border-border hover:bg-surface-subtle text-icon-default hover:text-text-main flex items-center justify-center transition-colors shrink-0"
                   title="Mês anterior"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-4 h-4 stroke-[1.75]" />
                 </button>
 
-                {/* Bloco com largura fixa rigorosa: a seta da direita fica em ponto 100% fixo */}
-                <div className="w-52 sm:w-60 text-center px-2 shrink-0 flex items-center justify-center gap-1.5">
-                  <span className="text-sm font-bold text-slate-900 truncate">
-                    {monthNames[selectedMonth - 1]} de {selectedYear}
-                  </span>
-                  <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
+                <div className="min-w-[162px] text-center text-[13px] font-semibold text-text-main tabular-nums">
+                  {monthNames[selectedMonth - 1]} {selectedYear}{' '}
+                  <span className="font-normal text-text-muted">
                     ({monthCalendarData.solvedInMonth})
                   </span>
                 </div>
@@ -326,19 +288,18 @@ export const StudyHeatmap: React.FC = () => {
                   type="button"
                   onClick={handleNextMonth}
                   disabled={isAtMaxMonth}
-                  className={`p-1.5 rounded-lg border border-slate-200 transition-colors shrink-0 ${
+                  className={`w-7 h-7 rounded-lg border border-border flex items-center justify-center transition-colors shrink-0 ${
                     isAtMaxMonth
-                      ? 'opacity-25 cursor-not-allowed bg-slate-100/50 dark:bg-slate-800/20 text-slate-400'
-                      : 'hover:bg-slate-50 text-slate-600 cursor-pointer'
+                      ? 'opacity-30 cursor-not-allowed text-icon-muted'
+                      : 'hover:bg-surface-subtle text-icon-default hover:text-text-main'
                   }`}
                   title={isAtMaxMonth ? 'Limite do mês atual atingido' : 'Próximo mês'}
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4 stroke-[1.75]" />
                 </button>
               </div>
 
-              {/* Seletor rápido de Mês */}
-              <div className="hidden sm:flex items-center gap-1 overflow-x-auto">
+              <div className="hidden sm:flex items-center gap-0.5 flex-wrap">
                 {monthShortNames.map((mShort, idx) => {
                   const mNum = idx + 1;
                   const isCurrent = mNum === selectedMonth;
@@ -350,14 +311,13 @@ export const StudyHeatmap: React.FC = () => {
                       type="button"
                       disabled={isMonthDisabled}
                       onClick={() => !isMonthDisabled && setSelectedMonth(mNum)}
-                      className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                      className={`px-2 py-1 rounded-md text-[11px] transition-colors ${
                         isMonthDisabled
-                          ? 'opacity-25 cursor-not-allowed text-slate-400'
+                          ? 'opacity-30 cursor-not-allowed text-text-muted'
                           : isCurrent
-                          ? 'bg-emerald-600 text-white shadow-2xs font-bold cursor-pointer'
-                          : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer'
+                          ? 'bg-text-main text-surface font-semibold'
+                          : 'text-text-muted hover:bg-surface-subtle hover:text-text-main font-medium'
                       }`}
-                      title={isMonthDisabled ? 'Mês futuro indisponível' : undefined}
                     >
                       {mShort}
                     </button>
@@ -366,39 +326,32 @@ export const StudyHeatmap: React.FC = () => {
               </div>
             </div>
 
-            {/* Grade Mensal de Calendário */}
             <div className="overflow-x-auto pb-1">
-              <div className="min-w-[480px]">
-                {/* Dias da Semana (Cabeçalho) */}
-                <div className="grid grid-cols-7 gap-1.5 mb-1.5 text-center text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              <div className="min-w-[460px]">
+                <div className="grid grid-cols-7 gap-1.5 mb-1.5 text-center text-[10.5px] font-medium text-text-muted">
                   {weekDayLabels.map((wd) => (
-                    <div key={wd} className="py-1">
+                    <div key={wd} className="py-0.5">
                       {wd}
                     </div>
                   ))}
                 </div>
 
-                {/* Grade de Dias */}
                 <div className="grid grid-cols-7 gap-1.5">
-                  {/* Espaços em branco antes do dia 1 */}
                   {Array.from({ length: monthCalendarData.startOffset }).map((_, idx) => (
-                    <div key={`empty-${idx}`} className="h-10 sm:h-12 rounded-xl border border-transparent" />
+                    <div key={`empty-${idx}`} className="h-10" />
                   ))}
 
-                  {/* Dias do Mês */}
                   {monthCalendarData.days.map((day) => (
                     <div
                       key={day.dateStr}
                       title={`${day.dateStr}: ${day.count} problema${day.count !== 1 ? 's' : ''} resolvido${day.count !== 1 ? 's' : ''}`}
-                      className={`h-10 sm:h-12 rounded-xl p-1.5 flex flex-col justify-between transition-all cursor-pointer hover:scale-[1.03] select-none ${getCellColor(
+                      className={`h-10 rounded-[7px] px-2 py-1.5 border flex flex-col justify-between text-[10.5px] select-none transition-transform hover:-translate-y-[1px] ${getCellStyle(
                         day.count
                       )}`}
                     >
-                      <span className="text-[11px] font-bold leading-none opacity-80">
-                        {day.dayNum}
-                      </span>
+                      <span className="leading-none tabular-nums opacity-85">{day.dayNum}</span>
                       {day.count > 0 ? (
-                        <span className="text-[10px] font-extrabold leading-none text-right">
+                        <span className="leading-none text-right font-semibold tabular-nums">
                           {day.count}
                         </span>
                       ) : (
@@ -412,26 +365,18 @@ export const StudyHeatmap: React.FC = () => {
           </div>
         )}
 
-        {/* ---------------------------------------------------------------- */}
-        {/* RENDERIZAÇÃO DA VISÃO ANUAL (Panorâmica estilo GitHub de 52 semanas) */}
-        {/* ---------------------------------------------------------------- */}
+        {/* Visão Anual */}
         {viewMode === 'ano' && (
-          <div className="space-y-4">
-            {/* Header com meses do ano e resumo anual */}
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-emerald-600" />
-                <span className="text-sm font-bold text-slate-900">
-                  Ano de {selectedYear}
-                </span>
-                <span className="text-xs text-slate-400 font-medium">
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between gap-3 flex-wrap pb-3 border-b border-border-subtle">
+              <div className="text-[13px] font-semibold text-text-main tabular-nums">
+                {selectedYear}{' '}
+                <span className="font-normal text-xs text-text-muted">
                   ({yearCalendarData.solvedInYear} problemas em {yearCalendarData.activeDaysInYear} dias ativos)
                 </span>
               </div>
 
-              {/* Botões rápidos para pular para o mês na visão 'mes' */}
-              <div className="flex items-center gap-1 overflow-x-auto">
-                <span className="text-[11px] text-slate-400 mr-1 hidden sm:inline">Ver mês:</span>
+              <div className="hidden sm:flex items-center gap-0.5">
                 {monthShortNames.map((mShort, idx) => {
                   const mNum = idx + 1;
                   const isMonthDisabled = selectedYear >= maxYear && mNum > maxMonth;
@@ -446,12 +391,11 @@ export const StudyHeatmap: React.FC = () => {
                           setViewMode('mes');
                         }
                       }}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors ${
+                      className={`px-1.5 py-0.5 rounded text-[10.5px] font-medium transition-colors ${
                         isMonthDisabled
-                          ? 'opacity-25 cursor-not-allowed text-slate-400'
-                          : 'text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer'
+                          ? 'opacity-30 cursor-not-allowed text-text-muted'
+                          : 'text-text-muted hover:text-text-main hover:bg-surface-subtle'
                       }`}
-                      title={isMonthDisabled ? 'Mês futuro indisponível' : undefined}
                     >
                       {mShort}
                     </button>
@@ -460,28 +404,25 @@ export const StudyHeatmap: React.FC = () => {
               </div>
             </div>
 
-            {/* Grade Anual de 52 Semanas */}
-            <div className="overflow-x-auto pb-2">
-              <div className="min-w-[760px]">
-                {/* Rótulos de Meses no topo da régua */}
-                <div className="flex justify-between text-[11px] font-medium text-slate-400 px-2 mb-2">
+            <div className="overflow-x-auto pb-1">
+              <div className="min-w-[720px]">
+                <div className="flex justify-between text-[11px] text-text-muted px-0.5 mb-2">
                   {monthShortNames.map((m) => (
                     <span key={m}>{m}</span>
                   ))}
                 </div>
 
-                {/* Colunas de Semanas */}
-                <div className="flex gap-1.5 justify-between">
+                <div className="flex gap-[3px] justify-between">
                   {yearCalendarData.weeks.map((week, wIdx) => (
-                    <div key={wIdx} className="flex flex-col gap-1.5">
+                    <div key={wIdx} className="flex flex-col gap-[3px]">
                       {week.map((day) => (
                         <div
                           key={day.date}
-                          title={`${day.date}: ${day.count} problema${day.count !== 1 ? 's' : ''} resolvido${day.count !== 1 ? 's' : ''}`}
-                          className={`w-3.5 h-3.5 rounded-xs transition-colors cursor-pointer ${
+                          title={`${day.date}: ${day.count} problema${day.count !== 1 ? 's' : ''}`}
+                          className={`w-[11px] h-[11px] rounded-[2.5px] border ${
                             !day.inYear
-                              ? 'opacity-0 pointer-events-none'
-                              : getCellColor(day.count)
+                              ? 'opacity-0 pointer-events-none border-transparent'
+                              : getCellStyle(day.count)
                           }`}
                         />
                       ))}
@@ -494,40 +435,19 @@ export const StudyHeatmap: React.FC = () => {
         )}
       </div>
 
-      {/* Footer com Total Geral e Legenda de Cores Verde */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs pt-4 border-t border-slate-100 mt-4">
-        <span className="text-slate-500 font-medium">
-          <strong className="text-slate-800">{totalSolvedGlobal} problemas</strong> resolvidos na sua jornada
+      {/* Rodapé + Legenda */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs pt-3.5 mt-3.5 border-t border-border-subtle">
+        <span className="text-text-secondary tabular-nums">
+          <strong className="font-semibold text-text-main">{totalSolvedGlobal} problemas</strong> resolvidos na jornada
         </span>
 
-        {/* Legenda de Intensidade Verde: Menos -> Mais */}
-        <div className="flex items-center gap-1.5 text-slate-400 text-[11px]">
+        <div className="flex items-center gap-1.5 text-text-muted text-[11px]">
           <span>Menos</span>
-          {/* Nível 0: Vazio */}
-          <span
-            title="0 problemas"
-            className="w-3.5 h-3.5 rounded-xs bg-slate-100 border border-slate-200/60 dark:bg-[#252525] dark:border-[#303030]"
-          />
-          {/* Nível 1: 1 problema */}
-          <span
-            title="1 problema"
-            className="w-3.5 h-3.5 rounded-xs bg-[#bbf7d0] dark:bg-[#0e4429] dark:border-[#196c41]"
-          />
-          {/* Nível 2: 2 problemas */}
-          <span
-            title="2 problemas"
-            className="w-3.5 h-3.5 rounded-xs bg-[#86efac] dark:bg-[#006d32] dark:border-[#26a641]"
-          />
-          {/* Nível 3: 3 problemas */}
-          <span
-            title="3 problemas"
-            className="w-3.5 h-3.5 rounded-xs bg-[#22c55e] dark:bg-[#26a641] dark:border-[#39d353]"
-          />
-          {/* Nível 4+: 4 ou mais problemas */}
-          <span
-            title="4+ problemas"
-            className="w-3.5 h-3.5 rounded-xs bg-[#15803d] dark:bg-[#39d353] dark:border-[#4ade80]"
-          />
+          <span className="w-[11px] h-[11px] rounded-[2.5px] bg-[var(--hm-0)] border border-[var(--hm-0-border)]" />
+          <span className="w-[11px] h-[11px] rounded-[2.5px] bg-[var(--hm-1)]" />
+          <span className="w-[11px] h-[11px] rounded-[2.5px] bg-[var(--hm-2)]" />
+          <span className="w-[11px] h-[11px] rounded-[2.5px] bg-[var(--hm-3)]" />
+          <span className="w-[11px] h-[11px] rounded-[2.5px] bg-[var(--hm-4)]" />
           <span>Mais</span>
         </div>
       </div>

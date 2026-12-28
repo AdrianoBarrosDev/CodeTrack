@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Star, Link2, Sparkles, Check } from 'lucide-react';
+import { X, Star, Link2, Plus } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { Problem, ProblemStatus } from '../types';
 import { sanitizeUrl, getTodayISO } from '../utils/helpers';
@@ -23,13 +23,11 @@ export const AddProblemModal: React.FC = () => {
   const [dataResolucao, setDataResolucao] = useState(getTodayISO);
   const [status, setStatus] = useState<ProblemStatus>('Resolvido');
   const [observacoes, setObservacoes] = useState('');
-  
-  // Problema Estrela
+
   const [isStar, setIsStar] = useState(false);
   const [conceitoPrincipal, setConceitoPrincipal] = useState('');
   const [motivoEstrela, setMotivoEstrela] = useState('');
 
-  // Ao abrir o modal, preencher ou resetar campos
   useEffect(() => {
     if (isAddProblemOpen) {
       if (selectedTopicForNewProblem) {
@@ -53,7 +51,15 @@ export const AddProblemModal: React.FC = () => {
     }
   }, [isAddProblemOpen, selectedTopicForNewProblem, areas, topics]);
 
-  // Se trocar de área, seleciona o primeiro tópico dessa área
+  useEffect(() => {
+    if (!isAddProblemOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeAddProblem();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAddProblemOpen, closeAddProblem]);
+
   const handleAreaChange = (areaId: string) => {
     setSelectedAreaId(areaId);
     const firstTopic = topics.find((t) => t.areaId === areaId);
@@ -87,269 +93,260 @@ export const AddProblemModal: React.FC = () => {
   const currentAreaTopics = topics.filter((t) => t.areaId === selectedAreaId);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-slate-100 flex flex-col">
-        {/* Modal Header */}
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-xs z-10">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center font-bold">
-              +
-            </div>
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                Adicionar Problema
-              </h2>
-              <p className="text-xs text-slate-400">
-                Cadastre um exercício resolvido de forma rápida
-              </p>
-            </div>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeAddProblem();
+      }}
+    >
+      <div className="bg-surface rounded-[14px] shadow-modal max-w-[500px] w-full max-h-[88vh] overflow-y-auto border border-border flex flex-col">
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between sticky top-0 bg-surface z-10">
+          <div className="flex items-center gap-2">
+            <Plus className="w-4 h-4 text-icon-default stroke-[1.75]" />
+            <h2 className="text-sm font-semibold text-text-main">Adicionar problema</h2>
           </div>
           <button
+            type="button"
             onClick={closeAddProblem}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="w-8 h-8 rounded-lg text-icon-default hover:text-text-main hover:bg-surface-subtle flex items-center justify-center transition-colors"
+            aria-label="Fechar"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 stroke-[1.75]" />
           </button>
         </div>
 
-        {/* Modal Body Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {/* Nome */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Nome do problema <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="Ex: Range Sum Queries II ou 1593B"
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all placeholder:text-slate-400"
-            />
-          </div>
-
-          {/* Link e Plataforma em 2 colunas */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Form */}
+        <form onSubmit={handleSubmit}>
+          <div className="p-5 space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Plataforma
-              </label>
-              <select
-                value={plataforma}
-                onChange={(e) => setPlataforma(e.target.value as Problem['plataforma'])}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-              >
-                <option value="CSES">CSES</option>
-                <option value="Codeforces">Codeforces</option>
-                <option value="AtCoder">AtCoder</option>
-                <option value="Beecrowd">Beecrowd</option>
-                <option value="CodeChef">CodeChef</option>
-                <option value="LeetCode">LeetCode</option>
-                <option value="Outra">Outra</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Link do problema
-              </label>
-              <div className="relative">
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all placeholder:text-slate-400"
-                />
-                <Link2 className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-3" />
-              </div>
-            </div>
-          </div>
-
-          {/* Área e Tópico em 2 colunas */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Área de conhecimento <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={selectedAreaId}
-                onChange={(e) => handleAreaChange(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-              >
-                {areas.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.nome}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Tópico relacionado <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={selectedTopicId}
-                onChange={(e) => setSelectedTopicId(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-                required
-              >
-                {currentAreaTopics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nome}
-                  </option>
-                ))}
-                {currentAreaTopics.length === 0 && (
-                  <option value="">Nenhum tópico nesta área</option>
-                )}
-              </select>
-            </div>
-          </div>
-
-          {/* Dificuldade, Data e Status */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Dificuldade
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                Nome do problema *
               </label>
               <input
                 type="text"
-                placeholder="Ex: Fácil, 1400"
-                value={dificuldade}
-                onChange={(e) => setDificuldade(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+                required
+                placeholder="Ex: Range Sum Queries II ou 1593B"
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main placeholder:text-text-muted focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Data resolução
-              </label>
-              <input
-                type="date"
-                value={dataResolucao}
-                onChange={(e) => setDataResolucao(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                  Plataforma
+                </label>
+                <select
+                  value={plataforma}
+                  onChange={(e) => setPlataforma(e.target.value as Problem['plataforma'])}
+                  className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main focus:outline-none focus:border-brand-600"
+                >
+                  <option value="CSES">CSES</option>
+                  <option value="Codeforces">Codeforces</option>
+                  <option value="AtCoder">AtCoder</option>
+                  <option value="Beecrowd">Beecrowd</option>
+                  <option value="CodeChef">CodeChef</option>
+                  <option value="LeetCode">LeetCode</option>
+                  <option value="Outra">Outra</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                  Link do problema
+                </label>
+                <div className="relative">
+                  <Link2 className="w-3.5 h-3.5 text-icon-muted stroke-[1.75] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="url"
+                    placeholder="https://..."
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    className="w-full h-[34px] pl-8 pr-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main placeholder:text-text-muted focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
+                  />
+                </div>
+              </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                  Área de conhecimento *
+                </label>
+                <select
+                  value={selectedAreaId}
+                  onChange={(e) => handleAreaChange(e.target.value)}
+                  className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main focus:outline-none focus:border-brand-600"
+                >
+                  {areas.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                  Tópico *
+                </label>
+                <select
+                  value={selectedTopicId}
+                  onChange={(e) => setSelectedTopicId(e.target.value)}
+                  required
+                  className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main focus:outline-none focus:border-brand-600"
+                >
+                  {currentAreaTopics.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nome}
+                    </option>
+                  ))}
+                  {currentAreaTopics.length === 0 && (
+                    <option value="">Nenhum tópico nesta área</option>
+                  )}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                  Dificuldade
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex: Médio, 1400"
+                  value={dificuldade}
+                  onChange={(e) => setDificuldade(e.target.value)}
+                  className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                  Data resolução
+                </label>
+                <input
+                  type="date"
+                  value={dataResolucao}
+                  onChange={(e) => setDataResolucao(e.target.value)}
+                  className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main tabular-nums focus:outline-none focus:border-brand-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                  Status
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as ProblemStatus)}
+                  className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main focus:outline-none focus:border-brand-600"
+                >
+                  <option value="Resolvido">Resolvido</option>
+                  <option value="Em andamento">Em andamento</option>
+                  <option value="Revisar">Revisar</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Switch limpo para Problema Estrela */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Status
-              </label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as ProblemStatus)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all"
+              <button
+                type="button"
+                onClick={() => setIsStar(!isStar)}
+                className="w-full px-3.5 py-3 rounded-[10px] border border-border bg-background-alt hover:border-border-strong transition-colors flex items-center justify-between gap-3 text-left"
               >
-                <option value="Resolvido">Resolvido</option>
-                <option value="Em andamento">Em andamento</option>
-                <option value="Revisar">Revisar</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Checkbox Problema Estrela */}
-          <div className="pt-2">
-            <div
-              onClick={() => setIsStar(!isStar)}
-              className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
-                isStar
-                  ? 'bg-amber-50/60 border-amber-200 text-amber-900'
-                  : 'bg-slate-50 border-slate-200/80 text-slate-700 hover:bg-slate-100/50'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-                    isStar ? 'bg-amber-400 text-amber-950' : 'bg-slate-200 text-slate-400'
+                <div className="flex items-center gap-2.5">
+                  <Star
+                    className={`w-4 h-4 stroke-[1.75] shrink-0 transition-colors ${
+                      isStar
+                        ? 'text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400'
+                        : 'text-icon-muted'
+                    }`}
+                  />
+                  <div>
+                    <div className="text-[12.5px] font-semibold text-text-main">
+                      Marcar como Problema Estrela
+                    </div>
+                    <div className="text-[11.5px] text-text-muted">
+                      Incluir no ciclo de revisão espaçada
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`w-[34px] h-[19px] rounded-full relative transition-colors shrink-0 ${
+                    isStar ? 'bg-brand-600 dark:bg-brand-500' : 'bg-border-strong'
                   }`}
                 >
-                  <Star className="w-4 h-4 fill-current" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold flex items-center gap-1.5">
-                    Marcar como Problema Estrela
-                    {isStar && <span className="text-[10px] px-1.5 py-0.2 bg-amber-200 rounded text-amber-800">Especial</span>}
+                  <span
+                    className={`w-[15px] h-[15px] rounded-full bg-white absolute top-[2px] left-[2px] transition-transform ${
+                      isStar ? 'translate-x-[15px]' : 'translate-x-0'
+                    }`}
+                  />
+                </span>
+              </button>
+
+              {isStar && (
+                <div className="mt-3 space-y-2.5">
+                  <div>
+                    <label className="block text-xs font-medium text-text-secondary mb-1">
+                      Conceito principal ensinado
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex: BFS em grid para menor caminho com reconstrução"
+                      value={conceitoPrincipal}
+                      onChange={(e) => setConceitoPrincipal(e.target.value)}
+                      className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main placeholder:text-text-muted focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
+                    />
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    Exercício clássico e educativo para revisitar e fixar o conceito
+                  <div>
+                    <label className="block text-xs font-medium text-text-secondary mb-1">
+                      Por que este problema é referência?
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex: Fixa a estrutura base de filas e matriz de visitados"
+                      value={motivoEstrela}
+                      onChange={(e) => setMotivoEstrela(e.target.value)}
+                      className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main placeholder:text-text-muted focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
+                    />
                   </div>
                 </div>
-              </div>
-              <div
-                className={`w-5 h-5 rounded-md border flex items-center justify-center ${
-                  isStar
-                    ? 'bg-amber-500 border-amber-600 text-white'
-                    : 'border-slate-300 bg-white'
-                }`}
-              >
-                {isStar && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-              </div>
+              )}
             </div>
 
-            {/* Campos extras do Problema Estrela */}
-            {isStar && (
-              <div className="mt-3 p-3.5 rounded-xl bg-amber-50/40 border border-amber-100 space-y-3 animate-in fade-in">
-                <div>
-                  <label className="block text-xs font-semibold text-amber-900 mb-1">
-                    Conceito principal ensinado
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ex: BFS em matriz para menor caminho com reconstrução"
-                    value={conceitoPrincipal}
-                    onChange={(e) => setConceitoPrincipal(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-amber-200 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-amber-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-amber-900 mb-1">
-                    Por que esse problema é importante?
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ex: Ensina a estrutura base de filas e vetor de visitados"
-                    value={motivoEstrela}
-                    onChange={(e) => setMotivoEstrela(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-amber-200 text-xs text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-amber-500"
-                  />
-                </div>
-              </div>
-            )}
+            <div>
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                Observações / Dicas
+              </label>
+              <textarea
+                rows={2}
+                placeholder="Anotações rápidas sobre complexidade, edge cases ou truques..."
+                value={observacoes}
+                onChange={(e) => setObservacoes(e.target.value)}
+                className="w-full p-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main placeholder:text-text-muted focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15 resize-y"
+              />
+            </div>
           </div>
 
-          {/* Observações */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Observações / Dicas de resolução
-            </label>
-            <textarea
-              rows={2}
-              placeholder="Anotações rápidas sobre complexidade, edge cases ou truques..."
-              value={observacoes}
-              onChange={(e) => setObservacoes(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all placeholder:text-slate-400"
-            />
-          </div>
-
-          {/* Modal Footer */}
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          {/* Footer */}
+          <div className="px-5 py-3.5 border-t border-border-subtle flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={closeAddProblem}
-              className="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+              className="h-[34px] px-3 rounded-lg border border-border hover:border-border-strong bg-surface hover:bg-surface-hover text-xs font-medium text-text-secondary hover:text-text-main transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs shadow-brand-500/30 flex items-center gap-1.5 transition-all"
+              className="h-[34px] px-4 rounded-lg bg-brand-600 hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400 text-white text-xs font-medium transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              Salvar Problema
+              Salvar problema
             </button>
           </div>
         </form>

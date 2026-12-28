@@ -1,21 +1,20 @@
 import React, { useState } from 'react';
-import {
-  User as UserIcon,
-  Bell,
-  Download,
-  RotateCcw,
-  Shield,
-  Save,
-  CheckCircle2,
-  Clock,
-  Sun,
-  Moon,
-  Sparkles
-} from 'lucide-react';
+import { User as UserIcon, Download, RotateCcw, Shield, Save, Sun } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 
 export const Settings: React.FC = () => {
-  const { user, updateUser, resetToMockData, problems, areas, topics, reviews, showToast, theme, setTheme } = useApp();
+  const {
+    user,
+    updateUser,
+    resetToMockData,
+    problems,
+    areas,
+    topics,
+    reviews,
+    showToast,
+    theme,
+    setTheme,
+  } = useApp();
 
   const [nome, setNome] = useState(user.nome);
   const [email, setEmail] = useState(user.email);
@@ -42,10 +41,15 @@ export const Settings: React.FC = () => {
       exportedAt: new Date().toISOString(),
     };
 
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportObject, null, 2));
+    const dataStr =
+      'data:text/json;charset=utf-8,' +
+      encodeURIComponent(JSON.stringify(exportObject, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `codetrack_backup_${new Date().toISOString().split('T')[0]}.json`);
+    downloadAnchor.setAttribute(
+      'download',
+      `codetrack_backup_${new Date().toISOString().split('T')[0]}.json`
+    );
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -54,28 +58,28 @@ export const Settings: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12 max-w-4xl">
-      {/* Header */}
+    <div className="space-y-5 max-w-[780px]">
+      {/* Cabeçalho */}
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+        <h1 className="text-[21px] font-semibold text-text-main tracking-[-0.025em] leading-tight">
           Configurações
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Gerencie seu perfil de estudante, metas de resolução e preferências da plataforma.
+        <p className="text-[13px] text-text-secondary mt-1">
+          Preferências da conta, meta global e aparência da interface.
         </p>
       </div>
 
-      {/* Perfil */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
-          <UserIcon className="w-5 h-5 text-brand-600" />
-          <h2 className="text-base font-bold text-slate-900">Perfil do Estudante</h2>
+      {/* Perfil e Meta */}
+      <section className="bg-surface rounded-card border border-border overflow-hidden">
+        <div className="px-5 py-4 border-b border-border-subtle flex items-center gap-2">
+          <UserIcon className="w-[15px] h-[15px] text-icon-default stroke-[1.75]" />
+          <h2 className="text-sm font-semibold text-text-main">Perfil e meta</h2>
         </div>
 
-        <form onSubmit={handleSaveProfile} className="space-y-4">
+        <form onSubmit={handleSaveProfile} className="p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 Nome completo
               </label>
               <input
@@ -83,12 +87,12 @@ export const Settings: React.FC = () => {
                 required
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 E-mail
               </label>
               <input
@@ -96,24 +100,24 @@ export const Settings: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 Título / Cargo
               </label>
               <input
                 type="text"
                 value={cargo}
                 onChange={(e) => setCargo(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
                 Meta global de problemas
               </label>
               <input
@@ -122,153 +126,158 @@ export const Settings: React.FC = () => {
                 max={5000}
                 value={metaGlobal}
                 onChange={(e) => setMetaGlobal(Number(e.target.value))}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                className="w-full h-[34px] px-2.5 rounded-lg border border-border bg-surface text-[12.5px] text-text-main tabular-nums focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15"
               />
             </div>
           </div>
 
-          <div className="flex justify-end pt-3">
+          <div className="flex justify-end">
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 transition-all"
+              className="h-[34px] px-3.5 rounded-lg bg-brand-600 hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400 text-white font-medium text-[12.5px] inline-flex items-center gap-1.5 transition-colors"
             >
-              <Save className="w-3.5 h-3.5" /> Salvar alterações
+              <Save className="w-3.5 h-3.5 stroke-[1.75]" />
+              <span>Salvar alterações</span>
             </button>
           </div>
         </form>
-      </div>
+      </section>
 
-      {/* Aparência & Tema */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-        <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-          <Sun className="w-5 h-5 text-amber-500" />
-          <h2 className="text-base font-bold text-slate-900">Aparência da Plataforma</h2>
+      {/* Aparência (mini-preview visual da interface) */}
+      <section className="bg-surface rounded-card border border-border overflow-hidden">
+        <div className="px-5 py-4 border-b border-border-subtle flex items-center gap-2">
+          <Sun className="w-[15px] h-[15px] text-icon-default stroke-[1.75]" />
+          <h2 className="text-sm font-semibold text-text-main">Aparência</h2>
         </div>
 
-        <p className="text-xs text-slate-500">
-          Escolha entre o tema claro para ambientes iluminados ou o tema escuro com fundo preto/cinza carvão para sessões noturnas de código.
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-          {/* Opção Modo Claro */}
+        <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          {/* Modo Claro */}
           <button
             type="button"
             onClick={() => setTheme('light')}
-            className={`p-4 rounded-xl border-2 text-left transition-all flex items-start gap-3.5 cursor-pointer ${
+            className={`p-3.5 rounded-[10px] border text-left transition-all flex flex-col gap-2.5 ${
               theme === 'light'
-                ? 'border-brand-600 bg-brand-50/40 shadow-xs ring-2 ring-brand-500/20'
-                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
+                ? 'border-brand-600 ring-2 ring-brand-500/15'
+                : 'border-border hover:border-border-strong'
             }`}
           >
-            <div className={`p-2.5 rounded-xl ${theme === 'light' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
-              <Sun className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs font-bold text-slate-900">Modo Claro</h3>
-                {theme === 'light' && (
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 bg-brand-600 text-white rounded">
-                    Ativo
-                  </span>
-                )}
+            <div className="h-[68px] rounded-[7px] border border-slate-200/80 bg-[#F8FAFC] p-2 flex gap-2">
+              <div className="w-[26%] rounded bg-white border border-slate-200" />
+              <div className="flex-1 flex flex-col gap-1.5">
+                <div className="h-2.5 w-[45%] rounded-sm bg-[#4F46E5]" />
+                <div className="grid grid-cols-3 gap-1.5 flex-1">
+                  <div className="rounded bg-white border border-slate-200" />
+                  <div className="rounded bg-white border border-slate-200" />
+                  <div className="rounded bg-white border border-slate-200" />
+                </div>
               </div>
-              <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                Fundo suave claro, bordas slate clássicas e alto contraste diurno.
-              </p>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-semibold text-text-main">Modo claro</span>
+              {theme === 'light' && (
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--brand-soft)] text-brand-600 dark:text-brand-400">
+                  Ativo
+                </span>
+              )}
             </div>
           </button>
 
-          {/* Opção Modo Escuro */}
+          {/* Modo Escuro */}
           <button
             type="button"
             onClick={() => setTheme('dark')}
-            className={`p-4 rounded-xl border-2 text-left transition-all flex items-start gap-3.5 cursor-pointer ${
+            className={`p-3.5 rounded-[10px] border text-left transition-all flex flex-col gap-2.5 ${
               theme === 'dark'
-                ? 'border-brand-500 bg-brand-500/10 shadow-xs ring-2 ring-brand-500/20'
-                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
+                ? 'border-brand-500 ring-2 ring-brand-500/20'
+                : 'border-border hover:border-border-strong'
             }`}
           >
-            <div className={`p-2.5 rounded-xl ${theme === 'dark' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
-              <Moon className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs font-bold text-slate-900">Modo Escuro</h3>
-                {theme === 'dark' && (
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 bg-indigo-600 text-white rounded">
-                    Ativo
-                  </span>
-                )}
+            <div className="h-[68px] rounded-[7px] border border-neutral-800 bg-[#141414] p-2 flex gap-2">
+              <div className="w-[26%] rounded bg-[#1C1C1C] border border-[#2C2C2C]" />
+              <div className="flex-1 flex flex-col gap-1.5">
+                <div className="h-2.5 w-[45%] rounded-sm bg-[#6366F1]" />
+                <div className="grid grid-cols-3 gap-1.5 flex-1">
+                  <div className="rounded bg-[#1C1C1C] border border-[#2C2C2C]" />
+                  <div className="rounded bg-[#1C1C1C] border border-[#2C2C2C]" />
+                  <div className="rounded bg-[#1C1C1C] border border-[#2C2C2C]" />
+                </div>
               </div>
-              <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                Fundo preto/cinza carvão profundo com descanso visual e cores otimizadas.
-              </p>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-semibold text-text-main">Modo escuro</span>
+              {theme === 'dark' && (
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--brand-soft)] text-brand-400">
+                  Ativo
+                </span>
+              )}
             </div>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Regra de Revisão */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-        <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-          <Clock className="w-5 h-5 text-amber-500" />
-          <h2 className="text-base font-bold text-slate-900">Parâmetros de Estudo e Revisão</h2>
+      {/* Revisão e Dados */}
+      <section className="bg-surface rounded-card border border-border overflow-hidden">
+        <div className="px-5 py-4 border-b border-border-subtle flex items-center gap-2">
+          <Shield className="w-[15px] h-[15px] text-icon-default stroke-[1.75]" />
+          <h2 className="text-sm font-semibold text-text-main">Revisão e dados</h2>
         </div>
 
-        <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-start gap-3">
-          <CheckCircle2 className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-          <div>
-            <h4 className="text-xs font-bold text-amber-900">Janela Máxima de Revisão: 2 Meses (60 Dias)</h4>
-            <p className="text-xs text-amber-800/90 mt-0.5 leading-relaxed">
-              O sistema calcula e restringe o agendamento de Problemas Estrela para até 2 meses. Isso assegura que estruturas e algoritmos clássicos permaneçam na memória ativa do competidor antes de serem esquecidos.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Dados e Backup */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-        <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-          <Shield className="w-5 h-5 text-slate-600" />
-          <h2 className="text-base font-bold text-slate-900">Gerenciamento de Dados</h2>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-4 rounded-xl border border-slate-200/80 flex flex-col justify-between">
+        <div className="px-5 divide-y divide-border-subtle">
+          <div className="py-3.5 flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <h3 className="text-xs font-bold text-slate-800">Exportar dados completos</h3>
-              <p className="text-xs text-slate-400 mt-1">
-                Baixe um arquivo JSON com todos os seus 128 problemas, tópicos e histórico de revisões.
-              </p>
+              <div className="text-[13px] font-medium text-text-main">
+                Janela máxima de revisão espaçada
+              </div>
+              <div className="text-xs text-text-muted mt-0.5">
+                Intervalo máximo permitido ao agendar Problemas Estrela.
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-md bg-surface-subtle text-text-secondary text-xs font-medium tabular-nums">
+              60 dias (2 meses)
+            </span>
+          </div>
+
+          <div className="py-3.5 flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <div className="text-[13px] font-medium text-text-main">Exportar backup JSON</div>
+              <div className="text-xs text-text-muted mt-0.5">
+                Baixe todos os seus problemas, tópicos e histórico de revisões.
+              </div>
             </div>
             <button
+              type="button"
               onClick={handleExportData}
-              className="mt-4 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
+              className="h-[30px] px-3 rounded-[7px] border border-border hover:border-border-strong bg-surface hover:bg-surface-hover text-text-secondary hover:text-text-main text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
             >
-              <Download className="w-4 h-4" /> Exportar Backup JSON
+              <Download className="w-3.5 h-3.5 stroke-[1.75]" />
+              <span>Exportar</span>
             </button>
           </div>
 
-          <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/30 flex flex-col justify-between">
+          <div className="py-3.5 flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <h3 className="text-xs font-bold text-rose-900">Restaurar demonstração original</h3>
-              <p className="text-xs text-rose-700/80 mt-1">
-                Restaura todos os 128 problemas, áreas e configurações padrão de demonstração.
-              </p>
+              <div className="text-[13px] font-medium text-text-main">Restaurar dados iniciais</div>
+              <div className="text-xs text-text-muted mt-0.5">
+                Volta a base para o conjunto padrão de demonstração.
+              </div>
             </div>
             <button
+              type="button"
               onClick={() => {
-                if (window.confirm('Deseja realmente restaurar os dados de demonstração originais?')) {
+                if (
+                  window.confirm('Deseja realmente restaurar os dados de demonstração originais?')
+                ) {
                   resetToMockData();
                 }
               }}
-              className="mt-4 px-3.5 py-2 rounded-xl bg-white border border-rose-300 hover:bg-rose-50 text-rose-700 font-semibold text-xs flex items-center justify-center gap-2 transition-colors"
+              className="h-[30px] px-3 rounded-[7px] border border-border hover:border-rose-500/40 bg-surface hover:bg-rose-500/10 text-text-secondary hover:text-rose-600 dark:hover:text-rose-400 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
             >
-              <RotateCcw className="w-4 h-4" /> Restaurar Mock Inicial
+              <RotateCcw className="w-3.5 h-3.5 stroke-[1.75]" />
+              <span>Restaurar</span>
             </button>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 };

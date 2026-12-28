@@ -2,17 +2,13 @@ import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Star, ArrowRight } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
-import { getReviewStatus } from '../../utils/helpers';
+import { getAreaColor, getReviewStatus } from '../../utils/helpers';
 
 export const ReviewProblemsCard: React.FC = () => {
-  const { problems, topics, openReviewModal } = useApp();
+  const { problems, topics, areas, openReviewModal } = useApp();
 
-  // Pegar os problemas estrela
-  const starProblems = useMemo(() => {
-    return problems.filter((p) => p.isStar);
-  }, [problems]);
+  const starProblems = useMemo(() => problems.filter((p) => p.isStar), [problems]);
 
-  // Ordena por status: pendentes primeiro, depois hoje, depois nunca revisados, depois em breve
   const { sortedReviewProblems, pendingCount } = useMemo(() => {
     const priorityWeight: Record<string, number> = {
       pendente: 1,
@@ -32,72 +28,78 @@ export const ReviewProblemsCard: React.FC = () => {
     });
 
     const pending = starProblems.filter((p) => {
-      const st = getReviewStatus(p);
-      return st.type === 'pendente' || st.type === 'hoje' || st.type === 'nunca';
+      const st = getReviewStatus(p).type;
+      return st === 'pendente' || st === 'hoje' || st === 'nunca';
     }).length;
 
-    return { sortedReviewProblems: list.slice(0, 3), pendingCount: pending };
+    return { sortedReviewProblems: list.slice(0, 4), pendingCount: pending };
   }, [starProblems]);
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+    <div className="bg-surface p-5 rounded-card border border-border flex flex-col justify-between h-full">
       <div>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-3.5">
           <div className="flex items-center gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-slate-900">Problemas para revisar</h3>
-                <span className="min-w-5 h-5 px-1.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold flex items-center justify-center">
-                  {pendingCount}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">Reforce o que realmente importa.</p>
-            </div>
+            <h3 className="text-sm font-semibold text-text-main tracking-[-0.01em]">
+              Para revisar
+            </h3>
+            <span className="px-2 py-0.5 rounded-md bg-surface-subtle text-text-secondary text-[11.5px] font-medium tabular-nums">
+              {pendingCount}
+            </span>
           </div>
           <Link
             to="/revisoes"
-            className="text-xs font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1 transition-colors"
+            className="text-xs font-medium text-text-muted hover:text-brand-600 dark:hover:text-brand-400 inline-flex items-center gap-1 transition-colors"
           >
-            Ver todos <ArrowRight className="w-3.5 h-3.5" />
+            Ver fila <ArrowRight className="w-3.5 h-3.5 stroke-[1.75]" />
           </Link>
         </div>
 
-        {/* List */}
-        <div className="space-y-3">
+        <div className="divide-y divide-border-subtle">
           {sortedReviewProblems.length === 0 ? (
-            <div className="text-center py-6 text-xs text-slate-400">
+            <div className="text-center py-8 text-xs text-text-muted">
               Nenhum problema estrela cadastrado para revisão.
             </div>
           ) : (
             sortedReviewProblems.map((problem) => {
               const topic = topics.find((t) => t.id === problem.topicId);
+              const area = areas.find((a) => a.id === topic?.areaId);
+              const areaColor = getAreaColor(area?.cor);
               const statusInfo = getReviewStatus(problem);
 
               return (
                 <div
                   key={problem.id}
-                  className="p-3.5 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/50 transition-all flex items-center justify-between gap-3"
+                  className="py-3 first:pt-1 last:pb-0 flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-start gap-2.5">
-                    <Star className="w-4 h-4 text-amber-500 fill-amber-400 shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-900">{problem.nome}</h4>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
-                        {topic?.nome} · {problem.plataforma}
-                      </p>
-                      <div className="mt-1.5">
-                        <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold ${statusInfo.colorClass}`}>
-                          {statusInfo.label}
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <Star className="w-[15px] h-[15px] text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400 shrink-0 mt-0.5 stroke-[1.75]" />
+                    <div className="min-w-0">
+                      <h4 className="text-[13px] font-medium text-text-main truncate">
+                        {problem.nome}
+                      </h4>
+                      <div className="flex items-center gap-2 mt-0.5 text-[11.5px] text-text-muted flex-wrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: areaColor }}
+                          />
+                          <span>{topic?.nome}</span>
+                        </span>
+                        <span className={`inline-flex items-center gap-1.5 font-medium ${statusInfo.textClass}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusInfo.dotClass}`} />
+                          <span>{statusInfo.shortLabel}</span>
                         </span>
                       </div>
                     </div>
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => openReviewModal(problem)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 hover:text-brand-600 bg-slate-50 hover:bg-brand-50 border border-slate-200/80 hover:border-brand-200 transition-all flex items-center gap-1 shrink-0"
+                    className="h-[29px] px-2.5 rounded-[7px] text-xs font-medium text-text-secondary hover:text-text-main bg-surface hover:bg-surface-hover border border-border hover:border-border-strong transition-colors shrink-0"
                   >
-                    Revisar <ArrowRight className="w-3 h-3" />
+                    Revisar
                   </button>
                 </div>
               );

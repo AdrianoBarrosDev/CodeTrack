@@ -266,7 +266,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (p.id === id) {
           const nextStar = !p.isStar;
           showToast(
-            nextStar ? `"${p.nome}" marcado como Problema Estrela ⭐` : `Estrela removida de "${p.nome}"`
+            nextStar ? `"${p.nome}" marcado como Problema Estrela` : `Estrela removida de "${p.nome}"`
           );
           return {
             ...p,
